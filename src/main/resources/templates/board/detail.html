@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/springsecurity6"
+      layout:decorate="~{layout/default_layout}">
+<head>
+    <title th:text="${article.title}"></title>
+    <!-- Bootstrap Icons CDN이 default_layout.html에 포함되어 있다고 가정합니다. -->
+</head>
+<body>
+
+<div layout:fragment="content">
+    <!-- 🌟 th:with를 사용하여 명시적인 endsWith 체크로 이미지와 비이미지 파일 분리 -->
+    <th:block th:with="imageFiles=${files.?[
+                       originalFileName.toLowerCase().endsWith('.jpg') or
+                       originalFileName.toLowerCase().endsWith('.jpeg') or
+                       originalFileName.toLowerCase().endsWith('.png') or
+                       originalFileName.toLowerCase().endsWith('.gif')
+                   ]},
+                       nonImageFiles=${files.?[
+                       !(originalFileName.toLowerCase().endsWith('.jpg') or
+                         originalFileName.toLowerCase().endsWith('.jpeg') or
+                         originalFileName.toLowerCase().endsWith('.png') or
+                         originalFileName.toLowerCase().endsWith('.gif'))
+                   ]}">
+
+        <div class="container my-5">
+
+            <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                <span th:text="${errorMessage}">오류 메시지</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+
+            <div class="row">
+                <!-- 메인 이미지 표시 영역 (col-lg-7) -->
+                <div class="col-lg-7 mb-4">
+                    <!-- 이미지가 있을 경우, 첫 번째 이미지를 크게 표시 (imageFiles 변수 사용) -->
+                    <div th:if="${!#lists.isEmpty(imageFiles)}" class="shadow-lg rounded-3 overflow-hidden" style="height: 400px;">
+                        <img th:src="@{/file/download(fileId=${imageFiles[0].fileId})}"
+                             class="d-block w-100 h-100"
+                             style="object-fit: cover; background-color: #f8f9fa;"
+                             th:alt="${imageFiles[0].originalFileName}"
+                             onerror="this.onerror=null; this.src='https://via.placeholder.com/700x400?text=Main+Image+Load+Failed';">
+                    </div>
+                    <!-- 이미지가 없을 때 표시되는 플레이스홀더 -->
+                    <div th:unless="${!#lists.isEmpty(imageFiles)}" class="bg-light d-flex align-items-center justify-content-center mb-4 rounded-3 shadow-sm" style="height: 400px;">
+                        <i class="bi bi-image-fill display-1 text-muted"></i>
+                    </div>
+                </div>
+
+                <!-- 물품 정보 및 액션 버튼 영역 (col-lg-5) -->
+                <div class="col-lg-5">
+                    <h1 class="fw-bold mb-3" th:text="${article.title}">샘플 물품명</h1>
+
+                    <div class="d-flex align-items-baseline mb-4">
+                        <span class="text-danger fw-bolder fs-2 me-3" th:text="${#numbers.formatInteger(article.price, 0, 'COMMA')} + ' 원'">1,000,000 원</span>
+                        <span class="badge bg-warning text-dark me-2 fs-6">가격 제안 가능</span>
+                    </div>
+
+                    <div class="card shadow-sm border-0 mb-4">
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span class="text-muted"><i class="bi bi-person-fill me-2"></i> 판매자</span>
+                                <strong th:text="${article.memberName}">user1</strong>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span class="text-muted"><i class="bi bi-geo-alt-fill me-2"></i> 거래 지역</span>
+                                <strong th:text="${article.mainAddress}">서울시 강남구</strong>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span class="text-muted"><i class="bi bi-clock-fill me-2"></i> 등록일</span>
+                                <span th:text="${#temporals.format(article.createDate, 'yyyy-MM-dd HH:mm')}">2025-01-01 10:00</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span class="text-muted"><i class="bi bi-eye-fill me-2"></i> 조회수</span>
+                                <span th:text="${article.viewCount}">0</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="d-grid gap-2 mb-4">
+                        <th:block sec:authorize="isAuthenticated()">
+                            <div th:if="${#authentication.name} == ${article.memberId}">
+                                <a th:href="@{/board/edit(articleId=${article.articleId})}" class="btn btn-warning btn-lg w-100 mb-2">
+                                    <i class="bi bi-pencil-square me-1"></i> 물품 정보 수정
+                                </a>
+
+                                <form th:action="@{/board/delete}" method="post" onsubmit="return confirm('정말로 이 물품 정보를 삭제하시겠습니까?');">
+                                    <input type="hidden" name="articleId" th:value="${article.articleId}">
+                                    <button type="submit" class="btn btn-outline-danger w-100">
+                                        <i class="bi bi-trash me-1"></i> 삭제하기
+                                    </button>
+                                </form>
+                            </div>
+                            <a th:unless="${#authentication.name} == ${article.memberId}"
+                               href="#reply-section" class="btn btn-primary btn-lg w-100">
+                                <i class="bi bi-chat-dots me-1"></i> 판매자에게 문의하기 (<span th:text="${#lists.size(replies)}">0</span>)
+                            </a>
+                        </th:block>
+                        <div sec:authorize="!isAuthenticated()" class="alert alert-info text-center mt-2 p-2">
+                            <a th:href="@{/login}" class="alert-link fw-bold">로그인</a>하고 문의를 시작하세요.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-5">
+
+            <!-- 상세 설명 영역 -->
+            <div class="row justify-content-center">
+                <div class="col-lg-10">
+                    <h3 class="fw-bold mb-3"><i class="bi bi-card-text me-2 text-primary"></i> 상세 설명</h3>
+                    <div class="p-4 border rounded bg-white shadow-sm">
+                        <p class="card-text fs-5" th:text="${article.content}" style="white-space: pre-wrap; min-height: 150px;">
+                            물품 상세 설명이 여기에 표시됩니다.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 🌟 이미지 그리드 영역 (요청하신 방식 적용) -->
+            <div class="row justify-content-center mt-4">
+                <div class="col-lg-10">
+                    <div th:if="${!#lists.isEmpty(imageFiles)}">
+                        <h4 class="fw-bold mb-3"><i class="bi bi-images me-2 text-info"></i> 모든 첨부 이미지</h4>
+
+                        <!-- 🌟 요청하신 클래스: row g-2 mb-3, col-md-6 col-lg-4, height: 200px 적용 -->
+                        <div class="row g-2 mb-3">
+                            <th:block th:each="file : ${imageFiles}">
+                                <!-- imageFiles는 이미 필터링된 목록이므로 th:if는 필요하지 않습니다. -->
+                                <div class="col-md-6 col-lg-4">
+                                    <div class="card shadow-sm border-0">
+                                        <img th:src="@{/file/download(fileId=${file.fileId})}"
+                                             th:alt="${file.originalFileName}"
+                                             class="card-img-top"
+                                             style="height: 200px; object-fit: cover; cursor: pointer;"
+                                             onclick="window.open(this.src)"
+                                             onerror="this.onerror=null; this.src='https://via.placeholder.com/400x400?text=Load+Failed';">
+                                        <div class="card-footer text-muted small text-truncate p-2">
+                                            <i class="bi bi-image me-1"></i> <span th:text="${file.originalFileName}">파일명.jpg</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </th:block>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-5">
+
+            <!-- 비이미지 첨부 파일 목록 영역 -->
+            <div class="row justify-content-center mt-5">
+                <div class="col-lg-10">
+                    <!-- nonImageFiles 변수를 사용 -->
+                    <div th:if="${!#lists.isEmpty(nonImageFiles)}" class="p-3 border rounded bg-light">
+                        <h5 class="fw-bold"><i class="bi bi-paperclip me-2"></i> 첨부 파일 (다운로드)</h5>
+                        <ul class="list-group list-group-flush">
+                            <li th:each="file : ${nonImageFiles}" class="list-group-item bg-light d-flex justify-content-between align-items-center px-0">
+                                <a th:href="@{/file/download(fileId=${file.fileId})}" th:text="${file.originalFileName}" class="text-decoration-none">
+                                    첨부파일명.zip
+                                </a>
+                                <span class="badge bg-secondary" th:text="${#numbers.formatDecimal(file.fileSize/1024, 0, 'COMMA', 2, 'POINT')} + ' KB'">102.45 KB</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-5">
+
+            <!-- 거래 문의 (댓글) 섹션 -->
+            <div id="reply-section" class="row justify-content-center mt-4">
+                <div class="col-lg-10">
+                    <h3 class="mb-3 fw-bold"><i class="bi bi-chat-dots me-2 text-primary"></i> 거래 문의 (<span th:text="${#lists.size(replies)}">0</span>)</h3>
+
+                    <div class="list-group mb-4">
+                        <div th:each="reply : ${replies}" class="list-group-item list-group-item-action py-3" th:data-reply-id="${reply.replyId}">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1 fw-bold text-primary"><i class="bi bi-person-circle me-1"></i> <span th:text="${reply.memberName}">reply_user</span></h6>
+                                <small class="text-muted"><i class="bi bi-clock me-1"></i> <span th:text="${#temporals.format(reply.createDate, 'yyyy.MM.dd HH:mm')}">작성일</span></small>
+                            </div>
+
+                            <p class="mb-1 ps-2 reply-content-text mt-2" th:id="|content-text-${reply.replyId}|" th:text="${reply.content}" style="white-space: pre-wrap;">거래 문의 내용입니다.</p>
+
+                            <th:block sec:authorize="isAuthenticated()">
+                                <div th:if="${#authentication.name} == ${reply.memberId}"
+                                     th:id="|edit-form-wrap-${reply.replyId}|"
+                                     class="mt-3 p-2 bg-light rounded" style="display: none;">
+                                    <textarea th:id="|edit-content-${reply.replyId}|"
+                                              class="form-control mb-2"
+                                              rows="3"
+                                              th:text="${reply.content}"></textarea>
+                                    <div class="text-end">
+                                        <button type="button"
+                                                th:onclick="|updateReply(${reply.replyId})|"
+                                                class="btn btn-sm btn-primary me-1">
+                                            <i class="bi bi-check-lg"></i> 수정 완료
+                                        </button>
+                                        <button type="button"
+                                                th:onclick="|cancelEdit(${reply.replyId})|"
+                                                class="btn btn-sm btn-outline-secondary">
+                                            <i class="bi bi-x-lg"></i> 취소
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div th:if="${#authentication.name} == ${reply.memberId}"
+                                     th:id="|control-buttons-${reply.replyId}|"
+                                     class="text-end mt-2">
+                                    <button type="button"
+                                            th:onclick="|showEditForm(${reply.replyId})|"
+                                            class="btn btn-sm btn-outline-warning me-1">
+                                        <i class="bi bi-pencil"></i> 수정
+                                    </button>
+
+                                    <form th:action="@{/reply/delete}"
+                                          method="post"
+                                          style="display: inline-block;">
+                                        <input type="hidden" name="replyId" th:value="${reply.replyId}">
+                                        <input type="hidden" name="articleId" th:value="${article.articleId}">
+                                        <button type="submit"
+                                                onclick="return confirm('이 문의를 삭제하시겠습니까?');"
+                                                class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i> 삭제
+                                        </button>
+                                    </form>
+                                </div>
+                            </th:block>
+                        </div>
+
+                        <p th:if="${#lists.isEmpty(replies)}"
+                           class="list-group-item text-center text-muted py-4">아직 등록된 문의가 없습니다. 첫 문의를 남겨보세요! 🙂</p>
+                    </div>
+
+                    <div sec:authorize="isAuthenticated()" class="mt-4 p-4 border rounded bg-light shadow-sm">
+                        <h5 class="fw-bold mb-3"><i class="bi bi-pencil-fill me-1"></i> 새로운 문의 작성</h5>
+                        <form th:action="@{/reply/register}" method="post">
+                            <input type="hidden" name="articleId" th:value="${article.articleId}">
+                            <textarea class="form-control mb-3" name="content" rows="4" placeholder="판매자에게 궁금한 점을 구체적으로 문의하세요. (거래 가능 시간, 상품 상태 등)"></textarea>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary btn-lg">문의 등록</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div sec:authorize="!isAuthenticated()" class="alert alert-info text-center mt-4 p-3 fs-5 shadow-sm">
+                        거래 문의 작성을 위해 <a th:href="@{/login}" class="alert-link fw-bold">로그인</a>이 필요합니다.
+                    </div>
+                </div>
+            </div>
+
+            <!-- JavaScript 로직은 변경 없음 -->
+            <script th:inline="javascript">
+                const isAuthenticated = /*[[${#authorization.expression('isAuthenticated()')}]]*/ false;
+                const currentMemberId = /*[[${#authorization.expression('isAuthenticated()') ? #authentication.name : null}]]*/ null;
+
+                function showEditForm(replyId) {
+                    document.getElementById('content-text-' + replyId).style.display = 'none';
+                    document.getElementById('control-buttons-' + replyId).style.display = 'none';
+                    document.getElementById('edit-form-wrap-' + replyId).style.display = 'block';
+                }
+
+                function cancelEdit(replyId) {
+                    document.getElementById('edit-form-wrap-' + replyId).style.display = 'none';
+                    document.getElementById('content-text-' + replyId).style.display = 'block';
+                    document.getElementById('control-buttons-' + replyId).style.display = 'block';
+
+                    const originalContent = document.getElementById('content-text-' + replyId).innerText;
+                    document.getElementById('edit-content-' + replyId).value = originalContent;
+                }
+
+                function updateReply(replyId) {
+                    const content = document.getElementById('edit-content-' + replyId).value.trim();
+
+                    if (!content) {
+                        alert("문의 내용을 입력해주세요.");
+                        return;
+                    }
+                    if (!confirm('문의 내용을 수정하시겠습니까?')) {
+                        return;
+                    }
+
+                    fetch('/api/replies/' + replyId, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ content: content })
+                    })
+                        .then(response => {
+                            if (response.ok) {
+                                document.getElementById('content-text-' + replyId).innerText = content;
+                                cancelEdit(replyId);
+                                alert('문의가 성공적으로 수정되었습니다.');
+                            } else if (response.status === 403) {
+                                alert('수정 권한이 없거나 로그인 정보가 만료되었습니다. (403)');
+                                cancelEdit(replyId);
+                            } else {
+                                return response.text().then(text => {
+                                    alert('문의 수정 실패: ' + text);
+                                });
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            alert('문의 수정 중 서버 오류가 발생했습니다.');
+                        });
+                }
+            </script>
+
+            <div class="d-flex justify-content-end mt-5">
+                <a th:href="@{/board/list}" class="btn btn-secondary btn-lg">
+                    <i class="bi bi-list me-1"></i> 목록으로 돌아가기
+                </a>
+            </div>
+
+        </div>
+        <!-- 🌟 파일 필터링 블록을 닫습니다. -->
+    </th:block>
+</div>
+</body>
+</html>

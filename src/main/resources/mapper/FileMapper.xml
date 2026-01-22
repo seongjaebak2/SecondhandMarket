@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.forum.project.mapper.FileMapper">
+
+    <resultMap id="fileMap" type="com.forum.project.entity.FileEntity">
+        <id property="fileId" column="FILE_ID"/>
+        <result property="articleId" column="ARTICLE_ID"/>
+        <result property="originalFileName" column="ORIGINAL_FILE_NAME"/>
+        <result property="storedFileName" column="STORED_FILE_NAME"/>
+        <result property="fileSize" column="FILE_SIZE"/>
+        <result property="uploadDate" column="UPLOAD_DATE"/>
+    </resultMap>
+
+    <insert id="insertFile" parameterType="com.forum.project.entity.FileEntity" useGeneratedKeys="true" keyProperty="fileId">
+        INSERT INTO FILE (ARTICLE_ID, ORIGINAL_FILE_NAME, STORED_FILE_NAME, FILE_SIZE)
+        VALUES (#{articleId}, #{originalFileName}, #{storedFileName}, #{fileSize})
+    </insert>
+
+    <select id="selectFilesByArticleId" resultMap="fileMap">
+        SELECT * FROM FILE WHERE ARTICLE_ID = #{articleId} ORDER BY FILE_ID
+    </select>
+
+    <select id="selectFileById" resultMap="fileMap">
+        SELECT * FROM FILE WHERE FILE_ID = #{fileId}
+    </select>
+
+    <delete id="deleteFilesByArticleId">
+        DELETE FROM FILE WHERE ARTICLE_ID = #{articleId}
+    </delete>
+
+    <!-- 파일 ID 목록으로 파일 조회 - 테이블 이름을 FILE로 수정 -->
+    <select id="selectFilesByIds" resultType="com.forum.project.entity.FileEntity">
+        SELECT *
+        FROM FILE
+        WHERE file_id IN
+        <foreach item="fileId" collection="fileIds" open="(" separator="," close=")">
+            #{fileId}
+        </foreach>
+    </select>
+
+    <!-- 파일 ID 목록으로 DB 레코드 삭제 - 테이블 이름을 FILE로 수정 -->
+    <delete id="deleteFilesByIds">
+        DELETE FROM FILE
+        WHERE file_id IN
+        <foreach item="fileId" collection="fileIds" open="(" separator="," close=")">
+            #{fileId}
+        </foreach>
+    </delete>
+</mapper>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.forum.project.mapper.ReplyMapper">
+
+    <resultMap id="replyMap" type="com.forum.project.entity.ReplyEntity">
+        <id property="replyId" column="REPLY_ID"/>
+        <result property="articleId" column="ARTICLE_ID"/>
+        <result property="content" column="CONTENT"/>
+        <result property="memberId" column="MEMBER_ID"/>
+        <result property="createDate" column="CREATE_DATE"/>
+        <result property="memberName" column="memberName"/>
+    </resultMap>
+
+    <select id="selectRepliesByArticleId" resultMap="replyMap">
+        SELECT
+            r.REPLY_ID,
+            r.ARTICLE_ID,
+            r.CONTENT,
+            r.MEMBER_ID,
+            r.CREATE_DATE,
+            m.NAME AS memberName  FROM REPLY r
+                                           JOIN MEMBER m ON r.MEMBER_ID = m.MEMBER_ID
+        WHERE r.ARTICLE_ID = #{articleId}
+        ORDER BY r.CREATE_DATE ASC
+    </select>
+
+    <select id="selectReplyById" resultMap="replyMap">
+        SELECT
+            REPLY_ID, ARTICLE_ID, CONTENT, MEMBER_ID, CREATE_DATE
+        FROM REPLY
+        WHERE REPLY_ID = #{replyId}
+    </select>
+
+    <insert id="insertReply" parameterType="com.forum.project.entity.ReplyEntity" useGeneratedKeys="true" keyProperty="replyId">
+        INSERT INTO REPLY (ARTICLE_ID, CONTENT, MEMBER_ID)
+        VALUES (#{articleId}, #{content}, #{memberId})
+    </insert>
+
+    <update id="updateReply" parameterType="com.forum.project.entity.ReplyEntity">
+        UPDATE REPLY
+        SET
+            CONTENT = #{content}
+        WHERE
+            REPLY_ID = #{replyId}
+          AND MEMBER_ID = #{memberId}
+    </update>
+
+    <delete id="deleteReply">
+        DELETE FROM REPLY
+        WHERE REPLY_ID = #{replyId} AND MEMBER_ID = #{memberId}
+    </delete>
+</mapper>

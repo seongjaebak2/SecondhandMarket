@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default_layout}">
+<head>
+    <title>물품 등록</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container my-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <h2 class="pb-2 mb-4 border-bottom fw-bold text-center"><i class="bi bi-pencil-square me-2 text-primary"></i> 새로운 물품 등록</h2>
+
+                <form th:action="@{/board/register}" th:object="${articleEntity}" method="post" enctype="multipart/form-data" class="p-4 rounded shadow bg-white">
+
+                    <h4 class="mb-3 text-primary fw-bold"><i class="bi bi-tag me-2"></i> 물품 기본 정보</h4>
+                    <div class="mb-3">
+                        <label for="title" class="form-label fw-bold">물품명 <span class="text-danger">*</span></label>
+                        <input type="text" id="title" th:field="*{title}" class="form-control" placeholder="판매할 물품의 제목을 입력해 주세요.">
+                        <div class="form-text text-danger" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">제목 오류 메시지</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="content" class="form-label fw-bold">물품 상세 설명 <span class="text-danger">*</span></label>
+                        <textarea id="content" th:field="*{content}" class="form-control" rows="8" placeholder="구매자에게 필요한 상세 정보를 입력하세요. (상태, 사용 기간, 구성품, 특이사항 등)"></textarea>
+                        <div class="form-text text-danger" th:if="${#fields.hasErrors('content')}" th:errors="*{content}">상세 설명 오류 메시지</div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <h4 class="mb-3 text-success fw-bold"><i class="bi bi-cash me-2"></i> 거래 정보</h4>
+                    <div class="mb-4">
+                        <label for="price" class="form-label fw-bold">거래 희망 가격 (원) <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="number" id="price" th:field="*{price}" class="form-control" placeholder="가격을 숫자로 입력 (예: 10000)">
+                            <span class="input-group-text">원</span>
+                        </div>
+                        <div class="form-text text-danger" th:if="${#fields.hasErrors('price')}" th:errors="*{price}">가격 오류 메시지</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold"><i class="bi bi-geo-alt-fill me-1"></i> 거래 희망 주소 <span class="text-danger">*</span></label>
+
+                        <div class="input-group mb-2">
+                            <input type="text" id="zipCode" th:field="*{zipCode}" class="form-control" placeholder="우편번호" readonly>
+                            <button type="button" class="btn btn-outline-secondary" onclick="execDaumPostcode()"><i class="bi bi-search me-1"></i> 주소 찾기</button>
+                        </div>
+                        <div class="form-text text-danger" th:if="${#fields.hasErrors('zipCode')}" th:errors="*{zipCode}">우편번호 오류 메시지</div>
+
+                        <input type="text" id="mainAddress" th:field="*{mainAddress}" class="form-control mb-2" placeholder="기본 주소" readonly>
+                        <div class="form-text text-danger" th:if="${#fields.hasErrors('mainAddress')}" th:errors="*{mainAddress}">기본 주소 오류 메시지</div>
+
+                        <input type="text" id="detailAddress" th:field="*{detailAddress}" class="form-control" placeholder="상세 주소 (선택 사항)">
+                        <div class="form-text text-danger" th:if="${#fields.hasErrors('detailAddress')}" th:errors="*{detailAddress}">상세 주소 오류 메시지</div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <h4 class="mb-3 text-warning fw-bold"><i class="bi bi-images me-2"></i> 물품 사진 및 첨부 파일</h4>
+                    <div class="mb-4 p-3 border rounded bg-light">
+                        <p class="text-muted small mb-2"><i class="bi bi-info-circle me-1"></i> 최대 5개 파일까지 첨부 가능합니다. (첫 번째 파일이 대표 이미지로 사용됩니다.)</p>
+                        <input type="file" id="files" name="files" class="form-control" multiple>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-check-lg me-1"></i> 등록 완료</button>
+                        <a th:href="@{/board/list}" class="btn btn-outline-secondary">취소 및 목록으로</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+    <script>
+        function execDaumPostcode() {
+            new daum.Postcode({
+                oncomplete: function(data) {
+                    var addr = ''; // 주소 변수
+                    var extraAddr = ''; // 참고항목 변수
+
+                    // 사용자가 선택한 주소 타입에 따라 해당 값을 가져온다.
+                    if (data.userSelectedType === 'R') { // 도로명 주소를 선택
+                        addr = data.roadAddress;
+                    } else { // 지번 주소를 선택
+                        addr = data.jibunAddress;
+                    }
+
+                    // 사용자가 선택한 주소가 '법정동' 혹은 '행정동'의 명칭이 포함된 경우
+                    if(data.bname !== '' && /[동|로|가]$/g.test(data.bname)){
+                        extraAddr += data.bname;
+                    }
+                    // 건물명이 있고, 공동주택일 경우 추가
+                    if(data.buildingName !== '' && data.apartment === 'Y'){
+                        extraAddr += (extraAddr !== '' ? ', ' + data.buildingName : data.buildingName);
+                    }
+                    // 참고항목 문자열이 있을 경우 괄호로 묶어 최종 주소 뒤에 추가
+                    if(extraAddr !== ''){
+                        addr += ' (' + extraAddr + ')';
+                    }
+
+                    // 우편번호와 주소 정보를 해당 필드에 넣는다.
+                    document.getElementById('zipCode').value = data.zonecode;
+                    document.getElementById("mainAddress").value = addr;
+
+                    // 상세 주소 입력 필드로 포커스 이동
+                    document.getElementById("detailAddress").focus();
+                }
+            }).open();
+        }
+    </script>
+</div>
+</body>
+</html>

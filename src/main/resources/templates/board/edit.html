@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default_layout}">
+<head>
+    <title th:text="|물품 수정: ${articleEntity.title}|">물품 수정</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container my-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <h2 class="pb-2 mb-4 border-bottom fw-bold text-center"><i class="bi bi-gear-fill me-2 text-warning"></i> 물품 수정: <span class="text-primary" th:text="${articleEntity.title}"></span></h2>
+
+                <form th:action="@{/board/edit}" th:object="${articleEntity}" method="post" enctype="multipart/form-data" class="p-4 rounded shadow bg-white">
+
+                    <input type="hidden" th:field="*{articleId}">
+                    <input type="hidden" th:field="*{createDate}">
+
+                    <h4 class="mb-3 text-primary fw-bold"><i class="bi bi-tag me-2"></i> 물품 기본 정보</h4>
+                    <div class="mb-3">
+                        <label for="title" class="form-label fw-bold">물품명 <span class="text-danger">*</span></label>
+                        <input type="text" id="title" th:field="*{title}" class="form-control" placeholder="판매할 물품의 제목을 입력해 주세요.">
+                        <div class="form-text text-danger" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">제목 오류 메시지</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="content" class="form-label fw-bold">물품 상세 설명 <span class="text-danger">*</span></label>
+                        <textarea id="content" th:field="*{content}" class="form-control" rows="8" placeholder="구매자에게 필요한 상세 정보를 입력하세요. (상태, 사용 기간, 구성품, 특이사항 등)"></textarea>
+                        <div class="form-text text-danger" th:if="${#fields.hasErrors('content')}" th:errors="*{content}">상세 설명 오류 메시지</div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <h4 class="mb-3 text-success fw-bold"><i class="bi bi-cash me-2"></i> 거래 정보</h4>
+                    <div class="mb-4">
+                        <label for="price" class="form-label fw-bold">거래 희망 가격 (원) <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="number" id="price" th:field="*{price}" class="form-control" placeholder="가격을 숫자로 입력 (예: 10000)">
+                            <span class="input-group-text">원</span>
+                        </div>
+                        <div class="form-text text-danger" th:if="${#fields.hasErrors('price')}" th:errors="*{price}">가격 오류 메시지</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold"><i class="bi bi-geo-alt-fill me-1"></i> 거래 희망 주소 <span class="text-danger">*</span></label>
+
+                        <div class="input-group mb-2">
+                            <input type="text" id="zipCode" th:field="*{zipCode}" class="form-control" placeholder="우편번호" readonly>
+                            <button type="button" class="btn btn-outline-secondary" onclick="execDaumPostcode()"><i class="bi bi-search me-1"></i> 주소 찾기</button>
+                        </div>
+                        <div class="form-text text-danger" th:if="${#fields.hasErrors('zipCode')}" th:errors="*{zipCode}">우편번호 오류 메시지</div>
+
+                        <input type="text" id="mainAddress" th:field="*{mainAddress}" class="form-control mb-2" placeholder="기본 주소" readonly>
+                        <div class="form-text text-danger" th:if="${#fields.hasErrors('mainAddress')}" th:errors="*{mainAddress}">기본 주소 오류 메시지</div>
+
+                        <input type="text" id="detailAddress" th:field="*{detailAddress}" class="form-control" placeholder="상세 주소 (선택 사항)">
+                        <div class="form-text text-danger" th:if="${#fields.hasErrors('detailAddress')}" th:errors="*{detailAddress}">상세 주소 오류 메시지</div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <h4 class="mb-3 text-danger fw-bold"><i class="bi bi-trash-fill me-2"></i> 기존 첨부 파일 관리</h4>
+                    <div th:if="${!#lists.isEmpty(files)}" class="mb-4 p-3 border rounded bg-light">
+                        <ul class="list-group list-group-flush">
+                            <li th:each="file : ${files}" class="list-group-item bg-light d-flex justify-content-between align-items-center px-0 py-2">
+                                <span class="text-dark me-auto" th:text="${file.originalFileName}">파일 이름.jpg</span>
+
+                                <button type="button"
+                                        th:data-file-id="${file.fileId}"
+                                        onclick="deleteFile(this)"
+                                        class="btn btn-sm btn-outline-danger ms-3">
+                                    <i class="bi bi-x-lg me-1"></i> 삭제
+                                </button>
+                            </li>
+                        </ul>
+                        <div th:if="${!#lists.isEmpty(filesToDelete)}" class="alert alert-warning mt-3 mb-0 p-2 small">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i> **삭제 예정 파일:** <span th:text="${#lists.size(filesToDelete)}">0</span>개. 수정 완료 시 최종 삭제됩니다.
+                        </div>
+                    </div>
+                    <div th:unless="${!#lists.isEmpty(files)}" class="alert alert-info mb-4 p-3 text-center">
+                        현재 첨부된 파일이 없습니다.
+                    </div>
+
+                    <h4 class="mb-3 text-warning fw-bold"><i class="bi bi-plus-circle-fill me-2"></i> 새 물품 사진 추가</h4>
+                    <div class="mb-4 p-3 border rounded bg-light">
+                        <p class="text-muted small mb-2"><i class="bi bi-info-circle me-1"></i> 새로운 파일을 추가할 수 있습니다. (기존 파일은 삭제 후 추가하세요)</p>
+                        <input type="file" id="newFiles" name="newFiles" class="form-control" multiple>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-warning btn-lg"><i class="bi bi-arrow-repeat me-1"></i> 수정 완료</button>
+                        <a th:href="@{/board/detail(articleId=${articleEntity.articleId})}" class="btn btn-outline-secondary">취소 및 상세 페이지로</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+    <script th:inline="javascript">
+        // Daum Postcode API 함수
+        function execDaumPostcode() {
+            new daum.Postcode({
+                oncomplete: function(data) {
+                    var addr = (data.userSelectedType === 'R') ? data.roadAddress : data.jibunAddress;
+                    document.getElementById('zipCode').value = data.zonecode;
+                    document.getElementById("mainAddress").value = addr;
+                    document.getElementById("detailAddress").focus();
+                }
+            }).open();
+        }
+
+        // 파일 삭제 JavaScript 함수
+        const filesToDelete = new Set();
+
+        function deleteFile(buttonElement) {
+            const fileId = buttonElement.getAttribute('data-file-id');
+            const listItem = buttonElement.closest('li');
+            const form = listItem.closest('form');
+
+            if (confirm("정말로 이 첨부 파일을 삭제하시겠습니까? (수정 완료 시 최종 반영됩니다)")) {
+                // 1. Set에 파일 ID 추가
+                filesToDelete.add(fileId);
+
+                // 2. 리스트에서 시각적으로 제거
+                listItem.classList.add('list-group-item-danger');
+                listItem.querySelector('span').classList.add('text-decoration-line-through');
+                buttonElement.innerHTML = '<i class="bi bi-undo me-1"></i> 취소';
+                buttonElement.classList.remove('btn-outline-danger');
+                buttonElement.classList.add('btn-outline-success');
+                buttonElement.setAttribute('onclick', 'restoreFile(this)');
+
+                // 3. 폼에 hidden input 추가/업데이트 (삭제할 파일 ID 목록 전송용)
+                updateHiddenInput(form);
+                alert('파일이 삭제 목록에 추가되었습니다. "수정 완료" 시 서버에서 최종 삭제됩니다.');
+            }
+        }
+
+        function restoreFile(buttonElement) {
+            const fileId = buttonElement.getAttribute('data-file-id');
+            const listItem = buttonElement.closest('li');
+            const form = listItem.closest('form');
+
+            // 1. Set에서 파일 ID 제거
+            filesToDelete.delete(fileId);
+
+            // 2. 리스트 복원
+            listItem.classList.remove('list-group-item-danger');
+            listItem.querySelector('span').classList.remove('text-decoration-line-through');
+            buttonElement.innerHTML = '<i class="bi bi-x-lg me-1"></i> 삭제';
+            buttonElement.classList.remove('btn-outline-success');
+            buttonElement.classList.add('btn-outline-danger');
+            buttonElement.setAttribute('onclick', 'deleteFile(this)');
+
+            // 3. 폼에 hidden input 업데이트
+            updateHiddenInput(form);
+            alert('파일이 복구되었습니다.');
+        }
+
+        function updateHiddenInput(form) {
+            // 기존 hidden input 제거
+            form.querySelectorAll('input[name="filesToDelete"]').forEach(input => input.remove());
+
+            // 새로운 hidden input 추가
+            filesToDelete.forEach(fileId => {
+                const hiddenInput = document.createElement('input');
+                hiddenInput.setAttribute('type', 'hidden');
+                hiddenInput.setAttribute('name', 'filesToDelete'); // 이 이름으로 Controller에서 List<Long> filesToDelete를 받습니다.
+                hiddenInput.setAttribute('value', fileId);
+                form.appendChild(hiddenInput);
+            });
+        }
+    </script>
+</div>
+</body>
+</html>

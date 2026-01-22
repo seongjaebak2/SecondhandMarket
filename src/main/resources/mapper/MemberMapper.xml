@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.forum.project.mapper.MemberMapper">
+
+    <resultMap id="memberMap" type="com.forum.project.entity.MemberEntity">
+        <id property="memberId" column="MEMBER_ID"/>
+        <result property="password" column="PASSWORD"/>
+        <result property="email" column="EMAIL"/>
+        <result property="name" column="NAME"/>
+        <result property="role" column="ROLE"/>
+        <result property="regDate" column="REG_DATE"/>
+        <result property="zipCode" column="ZIP_CODE"/>
+        <result property="mainAddress" column="MAIN_ADDRESS"/>
+        <result property="detailAddress" column="DETAIL_ADDRESS"/>
+
+    </resultMap>
+
+    <insert id="insertMember" parameterType="com.forum.project.entity.MemberEntity">
+        INSERT INTO MEMBER (MEMBER_ID, PASSWORD, EMAIL, NAME, ROLE)
+        VALUES (#{memberId}, #{password}, #{email}, #{name}, #{role})
+    </insert>
+
+    <select id="selectMemberById" resultMap="memberMap">
+        SELECT MEMBER_ID, PASSWORD, EMAIL, NAME, ROLE, REG_DATE, ZIP_CODE, MAIN_ADDRESS, DETAIL_ADDRESS
+        FROM MEMBER
+        WHERE MEMBER_ID = #{memberId}
+    </select>
+
+    <select id="countMemberId" resultType="int">
+        SELECT COUNT(*)
+        FROM MEMBER
+        WHERE MEMBER_ID = #{memberId}
+    </select>
+
+    <update id="updateMember" parameterType="com.forum.project.entity.MemberEntity">
+        UPDATE MEMBER
+        SET NAME           = #{name},
+            EMAIL          = #{email},
+            ZIP_CODE       = #{zipCode},
+            MAIN_ADDRESS   = #{mainAddress},
+            DETAIL_ADDRESS = #{detailAddress}
+        WHERE MEMBER_ID = #{memberId}
+    </update>
+
+    <update id="updatePassword" parameterType="com.forum.project.entity.MemberEntity">
+        UPDATE MEMBER
+        SET PASSWORD = #{password},
+            UPDATE_DATE = NOW()
+        WHERE MEMBER_ID = #{memberId}
+    </update>
+</mapper>

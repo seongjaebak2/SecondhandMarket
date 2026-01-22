@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default_layout}">
+<head>
+    <title>마이페이지</title>
+</head>
+<body>
+
+<div layout:fragment="content">
+    <div class="container my-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-7">
+
+                <h2 class="pb-2 mb-4 border-bottom fw-bold text-center"><i class="bi bi-person-lines-fill me-2 text-primary"></i> 나의 회원 정보</h2>
+
+                <div th:if="${message}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="bi bi-check-circle-fill me-1"></i> <span th:text="${message}">수정 완료 메시지</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i> <span th:text="${errorMessage}">수정 실패 메시지</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+
+                <div th:object="${member}" class="card shadow-lg p-4 rounded bg-white">
+
+                    <h4 class="mb-3 border-bottom pb-2 fw-bold text-primary">기본 정보</h4>
+                    <div class="row mb-2">
+                        <div class="col-4 fw-bold text-muted">아이디:</div>
+                        <div class="col-8" th:text="*{memberId}">testuser</div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-4 fw-bold text-muted">이름:</div>
+                        <div class="col-8" th:text="*{name}">홍길동</div>
+                    </div>
+                    <div class="row mb-4">
+                        <div class="col-4 fw-bold text-muted">이메일:</div>
+                        <div class="col-8" th:text="*{email}">test@example.com</div>
+                    </div>
+
+                    <h4 class="mb-3 mt-4 border-bottom pt-3 pb-2 fw-bold text-primary">주소 정보</h4>
+                    <div class="row mb-2">
+                        <div class="col-4 fw-bold text-muted">우편번호:</div>
+                        <div class="col-8" th:text="*{zipCode}">04524</div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-4 fw-bold text-muted">기본 주소:</div>
+                        <div class="col-8" th:text="*{mainAddress}">서울시 중구 세종대로 110</div>
+                    </div>
+                    <div class="row mb-4">
+                        <div class="col-4 fw-bold text-muted">상세 주소:</div>
+                        <div class="col-8" th:text="*{detailAddress}">101동 101호</div>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4 border-top pt-3">
+                        <a th:href="@{/mypage/edit}" class="btn btn-primary btn-lg">
+                            <i class="bi bi-pencil-square me-1"></i> 정보 수정하기
+                        </a>
+                        <a th:href="@{/mypage/password}" class="btn btn-outline-secondary btn-sm mt-2">
+                            <i class="bi bi-key-fill me-1"></i> 비밀번호 변경
+                        </a>
+                    </div>
+                </div>
+
+                <div class="mt-5">
+                    <h3 class="pb-2 mb-4 border-bottom fw-bold text-center"><i class="bi bi-bag-fill me-2 text-success"></i> 내가 작성한 물품 목록</h3>
+
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                        <tr>
+                            <th scope="col" class="text-center" style="width: 10%;">번호</th>
+                            <th scope="col">제목</th>
+                            <th scope="col" class="text-center" style="width: 10%;">조회수</th>
+                            <th scope="col" class="text-center" style="width: 20%;">작성일</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+
+                        <tr th:each="article : ${memberArticles}">
+                            <th scope="row" class="text-center" th:text="${article.articleId}">1</th>
+                            <td>
+                                <a th:href="@{/board/view(articleId=${article.articleId})}" th:text="${article.title}">
+                                    판매 물품 제목입니다.
+                                </a>
+                            </td>
+                            <td class="text-center" th:text="${article.viewCount}">10</td>
+                            <td class="text-center" th:text="${#temporals.format(article.createDate, 'yyyy-MM-dd')}">2025-11-07</td>
+                        </tr>
+
+                        <tr th:if="${memberArticles.isEmpty()}">
+                            <td colspan="4" class="text-center text-muted py-3">작성된 게시글이 없습니다.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+
+                    <nav th:if="${!memberArticles.isEmpty()}" th:with="paging=${pagination}" aria-label="Page navigation">
+                        <ul class="pagination justify-content-center">
+                            <li class="page-item" th:classappend="${paging.hasPreviousPage} ? '' : 'disabled'">
+                                <a class="page-link" th:href="@{/mypage(page=${paging.currentPage - 1})}" aria-label="Previous">
+                                    <span aria-hidden="true">&laquo;</span>
+                                </a>
+                            </li>
+
+                            <li class="page-item" th:each="pageNumber : ${#numbers.sequence(paging.startPage, paging.endPage)}"
+                                th:classappend="${pageNumber == paging.currentPage} ? 'active'">
+                                <a class="page-link" th:href="@{/mypage(page=${pageNumber})}" th:text="${pageNumber}">1</a>
+                            </li>
+
+                            <li class="page-item" th:classappend="${paging.hasNextPage} ? '' : 'disabled'">
+                                <a class="page-link" th:href="@{/mypage(page=${paging.currentPage + 1})}" aria-label="Next">
+                                    <span aria-hidden="true">&raquo;</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

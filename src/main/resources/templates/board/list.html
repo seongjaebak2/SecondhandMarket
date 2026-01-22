@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default_layout}"
+      xmlns:sec="http://www.thymeleaf.org/extras/springsecurity6">
+<head>
+    <title>물품 목록</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container my-5">
+
+        <h2 class="pb-2 mb-4 border-bottom text-center fw-bold">중고 거래 물품 목록</h2>
+
+        <div class="row mb-4 align-items-center">
+
+            <div class="col-md-6">
+                <a th:href="@{/board/register}" class="btn btn-primary shadow-sm" sec:authorize="isAuthenticated()">
+                    <i class="bi bi-plus-circle-fill me-1"></i> 물품 등록
+                </a>
+            </div>
+
+            <div class="col-md-6">
+                <form th:action="@{/board/list}" method="get" class="d-flex justify-content-end mb-2">
+                    <input type="hidden" name="page" value="1">
+                    <select class="form-select me-2" name="searchType" style="width: 120px;">
+                        <option value="">검색 유형</option>
+                        <option value="title" th:selected="${searchType == 'title'}">제목</option>
+                        <option value="writer" th:selected="${searchType == 'writer'}">작성자</option>
+                        <option value="address" th:selected="${searchType == 'address'}">주소</option>
+                    </select>
+                    <input type="text" name="searchKeyword" class="form-control me-2" th:value="${searchKeyword}" placeholder="검색어 입력" style="width: 200px;">
+                    <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
+                </form>
+            </div>
+        </div>
+
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4 mb-5">
+            <div class="col" th:each="article : ${articles}">
+                <div class="card h-100 shadow-sm border-0">
+                    <a th:href="@{/board/detail(articleId=${article.articleId})}" class="text-decoration-none">
+                        <img th:if="${article.firstFileId != null}"
+                             th:src="@{/file/download(fileId=${article.firstFileId})}"
+                             class="card-img-top"
+                             style="height: 200px; object-fit: cover;"
+                             alt="상품 이미지">
+                        <div th:unless="${article.firstFileId != null}"
+                             class="card-img-top d-flex align-items-center justify-content-center bg-light text-muted"
+                             style="height: 200px;">
+                            <i class="bi bi-image-fill fs-2"></i>
+                        </div>
+                    </a>
+
+                    <div class="card-body">
+                        <h5 class="card-title text-truncate mb-2">
+                            <a th:href="@{/board/detail(articleId=${article.articleId})}" class="text-dark text-decoration-none fw-bold" th:text="${article.title}">샘플 물품명</a>
+                        </h5>
+
+                        <p class="card-text text-danger fw-bold fs-5 mb-2" th:text="${#numbers.formatInteger(article.price, 0, 'COMMA')} + ' 원'">100,000 원</p>
+
+                        <p class="card-text text-muted small mb-1">
+                            <i class="bi bi-geo-alt me-1"></i> <span th:text="${article.mainAddress}">서울시 강남구</span>
+                        </p>
+
+                        <p class="card-text text-muted small mb-0">
+                            <i class="bi bi-chat-dots me-1"></i> <span th:text="${article.replyCount}">0</span>
+                            <span class="ms-2"></span>
+                            <i class="bi bi-eye me-1"></i> <span th:text="${article.viewCount}">0</span>
+                            <span class="float-end" th:text="${#temporals.format(article.createDate, 'MM.dd')}">01.01</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 text-center py-5" th:if="${#lists.isEmpty(articles)}">
+                <p class="text-muted fs-5"><i class="bi bi-x-octagon me-2"></i> 검색 결과나 등록된 물품이 없습니다.</p>
+                <a th:href="@{/board/register}" class="btn btn-outline-primary" sec:authorize="isAuthenticated()">새 물품 등록하기</a>
+            </div>
+        </div>
+        <nav aria-label="Page navigation" th:if="${pagination.totalPageCount > 1}">
+            <ul class="pagination justify-content-center">
+
+                <li class="page-item" th:classappend="${pagination.currentPage == 1} ? 'disabled'">
+                    <a class="page-link" th:href="@{/board/list(page=1, searchType=${searchType}, searchKeyword=${searchKeyword})}">
+                        <i class="bi bi-chevron-bar-left"></i>
+                    </a>
+                </li>
+
+                <li class="page-item" th:classappend="${pagination.currentPage == 1} ? 'disabled'">
+                    <a class="page-link" th:href="@{/board/list(page=${pagination.currentPage - 1}, searchType=${searchType}, searchKeyword=${searchKeyword})}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+
+                <li class="page-item" th:each="i : ${#numbers.sequence(pagination.startPage, pagination.endPage)}"
+                    th:classappend="${i == pagination.currentPage} ? 'active'">
+                    <a class="page-link" th:href="@{/board/list(page=${i}, searchType=${searchType}, searchKeyword=${searchKeyword})}" th:text="${i}">1</a>
+                </li>
+
+                <li class="page-item" th:classappend="${pagination.currentPage == pagination.totalPageCount} ? 'disabled'">
+                    <a class="page-link" th:href="@{/board/list(page=${pagination.currentPage + 1}, searchType=${searchType}, searchKeyword=${searchKeyword})}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+
+                <li class="page-item" th:classappend="${pagination.currentPage == pagination.totalPageCount} ? 'disabled'">
+                    <a class="page-link" th:href="@{/board/list(page=${pagination.totalPageCount}, searchType=${searchType}, searchKeyword=${searchKeyword})}">
+                        <i class="bi bi-chevron-bar-right"></i>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</div>
+</body>
+</html>

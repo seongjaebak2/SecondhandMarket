@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.forum.project.mapper.ArticleMapper">
+
+    <resultMap id="articleMap" type="com.forum.project.entity.ArticleEntity">
+        <id property="articleId" column="ARTICLE_ID"/>
+        <result property="title" column="TITLE"/>
+        <result property="content" column="CONTENT"/>
+        <result property="zipCode" column="ZIP_CODE"/>
+        <result property="mainAddress" column="MAIN_ADDRESS"/>
+        <result property="detailAddress" column="DETAIL_ADDRESS"/>
+        <result property="memberId" column="MEMBER_ID"/>
+        <result property="viewCount" column="VIEW_COUNT"/>
+        <result property="createDate" column="CREATE_DATE"/>
+        <result property="updateDate" column="UPDATE_DATE"/>
+        <result property="memberName" column="memberName"/>
+        <result property="replyCount" column="replyCount"/>
+    </resultMap>
+    <resultMap id="articleListResponseMap" type="com.forum.project.dto.ArticleListResponse">
+        <id property="articleId" column="article_id"/>
+        <result property="title" column="title"/>
+        <result property="viewCount" column="VIEW_COUNT"/>
+        <result property="createDate" column="CREATE_DATE"/>
+        <result property="memberName" column="memberName"/>
+        <result property="price" column="PRICE"/>
+        <result property="mainAddress" column="MAIN_ADDRESS"/>
+        <result property="firstFileId" column="firstFileId"/>
+        <result property="replyCount" column="replyCount"/>
+    </resultMap>
+
+    <select id="selectArticleById" resultMap="articleMap">
+        SELECT ARTICLE_ID,
+               TITLE,
+               CONTENT,
+               MEMBER_ID,
+               VIEW_COUNT,
+               CREATE_DATE,
+               UPDATE_DATE,
+               ZIP_CODE,
+               MAIN_ADDRESS,
+               DETAIL_ADDRESS,
+               PRICE
+        FROM ARTICLE
+        WHERE ARTICLE_ID = #{articleId}
+    </select>
+
+    <insert id="insertArticle" parameterType="com.forum.project.entity.ArticleEntity" useGeneratedKeys="true"
+            keyProperty="articleId">
+        INSERT INTO ARTICLE (TITLE, CONTENT, MEMBER_ID, ZIP_CODE, MAIN_ADDRESS, DETAIL_ADDRESS, PRICE)
+        VALUES (#{title}, #{content}, #{memberId}, #{zipCode}, #{mainAddress}, #{detailAddress}, #{price})
+    </insert>
+
+    <update id="updateArticle" parameterType="com.forum.project.entity.ArticleEntity">
+        UPDATE ARTICLE
+        SET TITLE          = #{title},
+            CONTENT        = #{content},
+            ZIP_CODE       = #{zipCode},
+            MAIN_ADDRESS   = #{mainAddress},
+            DETAIL_ADDRESS = #{detailAddress},
+            PRICE          = #{price},
+            UPDATE_DATE    = NOW()
+        WHERE ARTICLE_ID = #{articleId}
+    </update>
+
+    <delete id="deleteArticle">
+        DELETE
+        FROM ARTICLE
+        WHERE ARTICLE_ID = #{articleId}
+    </delete>
+
+    <update id="incrementViewCount">
+        UPDATE ARTICLE
+        SET VIEW_COUNT = VIEW_COUNT + 1
+        WHERE ARTICLE_ID = #{articleId}
+    </update>
+
+    <select id="selectArticleList" resultMap="articleListResponseMap">
+        SELECT
+        a.article_id,
+        a.title,
+        a.VIEW_COUNT,
+        a.CREATE_DATE,
+        m.name AS memberName,
+
+        a.PRICE,
+        a.MAIN_ADDRESS,
+
+        (
+        SELECT f.FILE_ID
+        FROM FILE f
+        WHERE f.ARTICLE_ID = a.article_id
+        ORDER BY f.FILE_ID ASC
+        LIMIT 1
+        ) AS firstFileId,
+
+        (
+        SELECT COUNT(*)
+        FROM REPLY r
+        WHERE r.article_id = a.article_id
+        ) AS replyCount
+
+        FROM ARTICLE a
+        JOIN MEMBER m ON a.member_id = m.member_id
+
+        <where>
+            <if test="searchKeyword != null and searchKeyword != '' and searchType != null and searchType != ''">
+                <choose>
+                    <when test="searchType == 'address'">a.MAIN_ADDRESS LIKE CONCAT('%', #{searchKeyword}, '%')
+                    </when>
+                    <otherwise>
+                        <if test="searchType == 'title'">
+                            a.TITLE LIKE CONCAT('%', #{searchKeyword}, '%')
+                        </if>
+                        <if test="searchType == 'writer'">
+                            m.name LIKE CONCAT('%', #{searchKeyword}, '%')
+                        </if>
+                    </otherwise>
+                </choose>
+            </if>
+        </where>
+
+        ORDER BY a.article_id DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+
+    <select id="getTotalArticles" resultType="int">
+        SELECT COUNT(a.article_id)
+        FROM ARTICLE a
+        LEFT JOIN MEMBER m ON a.member_id = m.member_id
+        <where>
+            <if test="searchKeyword != null and searchKeyword != '' and searchType != null and searchType != ''">
+                <choose>
+                    <when test="searchType == 'title'">
+                        a.TITLE LIKE CONCAT('%', #{searchKeyword}, '%')
+                    </when>
+                    <when test="searchType == 'writer'">
+                        m.name LIKE CONCAT('%', #{searchKeyword}, '%')
+                    </when>
+                    <when test="searchType == 'address'">a.MAIN_ADDRESS LIKE CONCAT('%', #{searchKeyword}, '%')
+                    </when>
+                </choose>
+            </if>
+        </where>
+    </select>
+
+    <select id="selectArticleListByMemberId" resultMap="articleMap">
+        SELECT a.article_id,
+               a.title,
+               a.member_id,
+               a.VIEW_COUNT,
+               a.CREATE_DATE,
+               a.UPDATE_DATE,
+               m.name                              AS memberName,
+               (SELECT COUNT(*)
+                FROM REPLY r
+                WHERE r.article_id = a.article_id) AS replyCount
+        FROM ARTICLE a
+                 JOIN MEMBER m ON a.member_id = m.member_id
+        WHERE a.member_id = #{memberId}
+        ORDER BY a.article_id DESC
+            LIMIT #{pageSize}
+        OFFSET #{offset}
+    </select>
+
+    <select id="getTotalArticlesByMemberId" resultType="int">
+        SELECT COUNT(*)
+        FROM ARTICLE
+        WHERE member_id = #{memberId}
+    </select>
+</mapper>
+
